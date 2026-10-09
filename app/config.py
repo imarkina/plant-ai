@@ -10,6 +10,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
+TEST_USER_ID = os.environ.get("TEST_USER_ID")
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 

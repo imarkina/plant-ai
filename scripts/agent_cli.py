@@ -5,7 +5,7 @@ from app.agent.tools import make_tools
 
 async def main():
     tools = make_tools("3758ff46-f092-415f-a440-f526c067383a")
-    answer = await run_agent("Когда я посоедний раз поливала калатею?", tools)
+    answer = await run_agent("что за растение 1000083296.jpg ?", tools)
     print(answer)
 
 if __name__ == "__main__":
