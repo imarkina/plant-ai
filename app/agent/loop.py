@@ -1,12 +1,13 @@
 from app.config import GEMINI_MODEL, client, MAX_AGENT_LOOP_STEPS
 from google.genai import types
 
-async def run_agent(question: str, tools: dict):
+async def run_agent(question: str, tools: dict, contents: list):
     config = types.GenerateContentConfig(
         tools=list(tools.values()),
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
         system_instruction="Если для инструмента не хватает данных (например, города), не придумывай их, а спроси пользователя",
     )
+    contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))   # ← append вместо создания
 
     contents = [types.Content(role="user", parts=[types.Part.from_text(text=question)])]
 
