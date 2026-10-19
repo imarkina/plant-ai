@@ -22,21 +22,6 @@ def make_plant_tools(user_id: str) -> dict:
             for row in rows
         ]
 
-    async def get_user_location() -> str:
-        """Возвращает город пользователя"""
-        return 'Москва'
-
-    async def get_plant_info(plant_id: int) -> dict:
-        """Возвращает информацию о растении по его id: вид, горшок, расположение."""
-        print(f">>> Вызвана get_plant_info(plant_id={plant_id})")
-
-        if plant_id != 42:
-            raise ValueError(f'Растение с plant_id={plant_id} не найдено')
-
-        return {"species": "Hoya carnosa", "pot": "пластик без дренажа", "location": "северное окно"}
-
     return {
-        "get_plant_info": get_plant_info,
-        "get_user_location": get_user_location,
         "list_plants": list_plants,
     }
