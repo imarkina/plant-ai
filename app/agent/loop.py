@@ -1,4 +1,6 @@
+from datetime import datetime
 from typing import Callable
+from zoneinfo import ZoneInfo
 
 from app.config import GEMINI_MODEL, client, MAX_AGENT_LOOP_STEPS
 from google.genai import types
@@ -6,10 +8,12 @@ from google.genai import types
 
 async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
                     contents: list):
+    today = datetime.now(ZoneInfo("Europe/Moscow")).strftime("%d.%m.%Y")
     config = types.GenerateContentConfig(
         tools=gemini_tools,
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-        system_instruction="Если для инструмента не хватает данных (например, города), не придумывай их, а спроси пользователя. Советы по уходу бери только из search_care_knowledge. Если инструмент вернул ошибку или ничего не нашёл — прямо скажи, что не удалось проверить по базе знаний. Общий совет давай только с пометкой, что он не из проверенной базы",
+        system_instruction=(f"Сегодня {today} "
+                            "Если для инструмента не хватает данных (например, города), не придумывай их, а спроси пользователя. Советы по уходу бери только из search_care_knowledge. Если инструмент вернул ошибку или ничего не нашёл — прямо скажи, что не удалось проверить по базе знаний. Общий совет давай только с пометкой, что он не из проверенной базы"),
     )
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))  # ← append вместо создания
 
