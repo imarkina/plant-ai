@@ -3,6 +3,7 @@ from typing import Literal
 import httpx
 
 from app.config import APP_URL, KNOWLEDGE_MATCH_COUNT, KNOWLEDGE_MATCH_THRESHOLD
+from app.services.embeddings import embed_text
 from app.services.supabase import get_supabase
 
 
@@ -21,10 +22,7 @@ def make_match_care_knowledge_tools() -> dict:
         полив, свет, влажность, подкормка, температура, грунт, болезни и показывает источник.
         Используй, когда пользователь спрашивает, КАК ухаживать за растением.
         Не для истории ухода за растениями пользователя — для этого get_watering_history."""
-        async with httpx.AsyncClient(timeout=30) as http:
-            resp = await http.post(f"{APP_URL}/api/embed", json={"text": question})
-            resp.raise_for_status()
-            embedding = resp.json()["embedding"]
+        embedding = await embed_text(question)
 
         db = await get_supabase()
         res = await db.rpc("match_care_knowledge", {
