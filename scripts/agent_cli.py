@@ -20,8 +20,8 @@ async def chat():
         question = input("> ")
         if not question.strip():
             break
-        answer = await run_agent(question, gemini_tools, call_tool, contents)
-        print(answer)
+        async for event in run_agent(question, gemini_tools, call_tool, contents):
+            print(event)
 
 
 if __name__ == "__main__":

@@ -3,6 +3,7 @@ from os.path import join, dirname
 
 from dotenv import load_dotenv
 from google import genai
+from google.genai import types
 
 dotenv_path = join(dirname(__file__), '../.env')
 load_dotenv(dotenv_path)
@@ -12,8 +13,14 @@ SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 TEST_USER_ID = os.environ.get("TEST_USER_ID")
 APP_URL = os.environ.get("APP_URL")
+GEMINI_PROXY_SECRET = os.environ.get("GEMINI_PROXY_SECRET")
 
-client = genai.Client(api_key=GEMINI_API_KEY)
+client = genai.Client(api_key="via-proxy",
+                      http_options=types.HttpOptions(
+                          base_url=f"{APP_URL}/api/gemini",
+                          headers={"X-Proxy-Secret": GEMINI_PROXY_SECRET},
+                      ),
+                      )
 
 SUPPORTED_CONTENT_TYPES = {'image/jpeg', 'image/png', 'image/webp'}
 MAX_FILE_SIZE = 10_000_000
@@ -21,5 +28,5 @@ GEMINI_TIMEOUT_SECONDS = 60
 MAX_AGENT_LOOP_STEPS = 5
 KNOWLEDGE_MATCH_THRESHOLD = 0.6
 KNOWLEDGE_MATCH_COUNT = 3
-DIAGNOSIS_HISTORY_LIMIT  = 10
-SYMPTOMS_SIMILARITY_MATCH_THRESHOLD=0.7
+DIAGNOSIS_HISTORY_LIMIT = 10
+SYMPTOMS_SIMILARITY_MATCH_THRESHOLD = 0.7
