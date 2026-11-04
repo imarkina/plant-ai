@@ -18,21 +18,30 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))
 
     for step in range(MAX_AGENT_LOOP_STEPS):
-        response = await client.aio.models.generate_content(
+        stream = await client.aio.models.generate_content_stream(
             model=GEMINI_MODEL, contents=contents, config=config,
         )
 
-        if not response.function_calls:
-            contents.append(response.candidates[0].content)
-            yield {"type": "TEXT_DELTA", "text": response.text}
+        all_parts = []
+        function_calls = []
+
+        async for chunk in stream:
+            if chunk.text:
+                yield {"type": "TEXT_DELTA", "text": chunk.text}
+            if chunk.function_calls:
+                function_calls.extend(chunk.function_calls)
+            if chunk.candidates and chunk.candidates[0].content:
+                all_parts.extend(chunk.candidates[0].content.parts)
+
+        contents.append(types.Content(role="model", parts=all_parts))
+
+        if not function_calls:
             yield {"type": "DONE"}
             return
 
-        contents.append(response.candidates[0].content)
-
         parts = []
 
-        for call in response.function_calls:
+        for call in function_calls:
             yield {"type": "TOOL_START", "tool": call.name}
             try:
                 result = await call_tool(call.name, call.args)
