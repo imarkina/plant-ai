@@ -3,6 +3,7 @@ import json
 import logging
 
 from fastapi import FastAPI, UploadFile, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
 
@@ -16,6 +17,12 @@ from app.utils import is_valid_image
 
 app = FastAPI()
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_methods=["POST"],
+    allow_headers=["Content-Type", "Authorization"],
+)
 
 @app.post("/analyze")
 async def create_upload_file(file: UploadFile):
@@ -69,7 +76,6 @@ class ChatRequest(BaseModel):
 async def chat(req: ChatRequest):
     user_id = TEST_USER_ID  # потом будем брать из JWT
 
-    # tools, gemini_tools и call_tool собери так же, как в agent_cli.py
     tools = make_tools(user_id)
 
     gemini_tools = list(tools.values())
@@ -77,6 +83,7 @@ async def chat(req: ChatRequest):
     question = req.message
 
     async def call_tool(name: str, args: dict):
+        print(name, args)
         if name not in tools:
             raise KeyError(f"Инструмента {name} нет. Доступны: {', '.join(tools)}")
         return await tools[name](**args)
