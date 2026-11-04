@@ -1,11 +1,21 @@
+import asyncio
+import json
+import logging
+
 from fastapi import FastAPI, UploadFile, HTTPException
-from app.config import MAX_FILE_SIZE, SUPPORTED_CONTENT_TYPES
+from pydantic import BaseModel
+from starlette.responses import StreamingResponse
+
+from app.agent.history import load_history, save_history
+from app.agent.loop import run_agent
+from app.agent.tools import make_tools
+from app.config import MAX_FILE_SIZE, SUPPORTED_CONTENT_TYPES, TEST_USER_ID
 from app.services.gemini import analyze_photo_image, GeminiQuotaError, GeminiConfigError, GeminiUnavailableError, \
     GeminiTimeoutError
 from app.utils import is_valid_image
 
-
 app = FastAPI()
+
 
 @app.post("/analyze")
 async def create_upload_file(file: UploadFile):
@@ -44,3 +54,52 @@ async def create_upload_file(file: UploadFile):
             status_code=504,
             detail="Превышено время ожидания",
         ) from e
+
+
+def format_sse(event: dict) -> str:
+    return f"event: {event['type']}\ndata: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+class ChatRequest(BaseModel):
+    chat_id: str
+    message: str
+
+
+@app.post("/chat")
+async def chat(req: ChatRequest):
+    user_id = TEST_USER_ID  # потом будем брать из JWT
+
+    # tools, gemini_tools и call_tool собери так же, как в agent_cli.py
+    tools = make_tools(user_id)
+
+    gemini_tools = list(tools.values())
+
+    question = req.message
+
+    async def call_tool(name: str, args: dict):
+        if name not in tools:
+            raise KeyError(f"Инструмента {name} нет. Доступны: {', '.join(tools)}")
+        return await tools[name](**args)
+
+    async def event_stream():
+        contents = load_history(user_id, req.chat_id)
+        contents_len = len(contents)
+
+        try:
+            async for event in run_agent(question, gemini_tools, call_tool, contents):
+                yield format_sse(event)
+            save_history(user_id, req.chat_id, contents)
+
+        except asyncio.CancelledError:
+            save_history(user_id, req.chat_id, contents[:contents_len])
+            raise
+        except Exception:
+            save_history(user_id, req.chat_id, contents[:contents_len])
+            logging.exception("chat failed")
+            yield format_sse({"type": "ERROR", "text": "Не получилось ответить, попробуйте ещё раз"})
+
+    return StreamingResponse(
+        event_stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
