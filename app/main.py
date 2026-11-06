@@ -83,7 +83,6 @@ async def chat(req: ChatRequest):
     question = req.message
 
     async def call_tool(name: str, args: dict):
-        print(name, args)
         if name not in tools:
             raise KeyError(f"Инструмента {name} нет. Доступны: {', '.join(tools)}")
         return await tools[name](**args)

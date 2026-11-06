@@ -12,8 +12,14 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
     config = types.GenerateContentConfig(
         tools=gemini_tools,
         automatic_function_calling=types.AutomaticFunctionCallingConfig(disable=True),
-        system_instruction=(f"Сегодня {today} "
-                            "Если для инструмента не хватает данных (например, города), не придумывай их, а спроси пользователя. Советы по уходу бери только из match_care_knowledge. Если инструмент вернул ошибку или ничего не нашёл — прямо скажи, что не удалось проверить по базе знаний. Общий совет давай только с пометкой, что он не из проверенной базы"),
+        system_instruction=(f"Сегодня {today}. "
+                            "Если для инструмента не хватает данных (например, города), "
+                            "не придумывай их, а спроси пользователя. "
+                            "Общие советы по уходу за видом растения бери из get_care_guide. "
+                            "Ответы на узкие вопросы и конкретные проблемы - из match_care_knowledge. "
+                            "Если инструмент вернул ошибку или ничего не нашёл — прямо скажи, "
+                            "что не удалось проверить по базе знаний. "
+                            "Общий совет давай только с пометкой, что он не из проверенной базы"),
     )
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))
 

@@ -34,7 +34,6 @@ def make_match_care_knowledge_tools() -> dict:
 
         chunks = res.data
 
-
         if len(chunks) == 0:
             return {
                 "found": False,
@@ -44,14 +43,57 @@ def make_match_care_knowledge_tools() -> dict:
         return {
             "found": True,
             "results": [
-            {
-                "content": chunk["content"],
-                "source_url": chunk["source_url"],
+                {
+                    "content": chunk["content"],
+                    "source_url": chunk["source_url"],
+                }
+                for chunk in chunks
+            ],
+        }
+
+    async def get_care_guide(species: Literal[
+        "Калатея",
+        "Монстера",
+        "Пеперомия",
+        "Пилея пеперомиевидная",
+        "Фикус каучуковый",
+        "Филодендрон розовая принцесса",
+        "Хойя карноза",
+        "Церопегия Вуди",
+    ]) -> dict:
+        """Ищет в базе знаний проверенные советы по уходу за видом растения:
+                полив, свет, влажность, подкормка, температура, грунт, болезни и показывает источник.
+                Используй, когда пользователь задает ОБЩИЙ вопрос, КАК ухаживать за абстрактным растением.
+                Не для истории ухода за растениями пользователя — для этого get_watering_history."""
+
+        db = await get_supabase()
+        res = await (db.table("care_knowledge")
+                     .select("topic", "species", "source_url", "content")
+                     .eq("species", species)
+                     .order("topic").execute())
+
+        chunks = res.data
+
+        if len(chunks) == 0:
+            return {
+                "found": False,
+                "message": "В базе знаний нет проверенных советов по уходу за видом растения",
             }
-            for chunk in chunks
-        ],
+
+        return {
+            "found": True,
+            "results": [
+                {
+                    "topic": chunk["topic"],
+                    "species": chunk["species"],
+                    "source_url": chunk["source_url"],
+                    "content": chunk["content"]
+                }
+                for chunk in chunks
+            ],
         }
 
     return {
         "match_care_knowledge": match_care_knowledge,
+        "get_care_guide": get_care_guide
     }
