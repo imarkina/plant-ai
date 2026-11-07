@@ -10,7 +10,7 @@ from starlette.responses import StreamingResponse
 from app.agent.history import load_history, save_history
 from app.agent.loop import run_agent
 from app.agent.tools import make_tools
-from app.config import MAX_FILE_SIZE, SUPPORTED_CONTENT_TYPES, TEST_USER_ID
+from app.config import MAX_FILE_SIZE, SUPPORTED_CONTENT_TYPES, ALLOWED_ORIGINS
 from app.services.gemini import analyze_photo_image, GeminiQuotaError, GeminiConfigError, GeminiUnavailableError, \
     GeminiTimeoutError
 from app.services.supabase import get_supabase
@@ -20,7 +20,7 @@ app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173"],
+    allow_origins=ALLOWED_ORIGINS,
     allow_methods=["POST"],
     allow_headers=["Content-Type", "Authorization"],
 )

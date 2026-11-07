@@ -14,7 +14,7 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 TEST_USER_ID = os.environ.get("TEST_USER_ID")
 APP_URL = os.environ.get("APP_URL")
 GEMINI_PROXY_SECRET = os.environ.get("GEMINI_PROXY_SECRET")
-ALLOWED_ORIGINS = os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")
+ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")]
 
 client = genai.Client(api_key="via-proxy",
                       http_options=types.HttpOptions(
