@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 
-from fastapi import FastAPI, UploadFile, HTTPException
+from fastapi import FastAPI, UploadFile, HTTPException, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
@@ -13,6 +13,7 @@ from app.agent.tools import make_tools
 from app.config import MAX_FILE_SIZE, SUPPORTED_CONTENT_TYPES, TEST_USER_ID
 from app.services.gemini import analyze_photo_image, GeminiQuotaError, GeminiConfigError, GeminiUnavailableError, \
     GeminiTimeoutError
+from app.services.supabase import get_supabase
 from app.utils import is_valid_image
 
 app = FastAPI()
@@ -23,6 +24,7 @@ app.add_middleware(
     allow_methods=["POST"],
     allow_headers=["Content-Type", "Authorization"],
 )
+
 
 @app.post("/analyze")
 async def create_upload_file(file: UploadFile):
@@ -72,10 +74,25 @@ class ChatRequest(BaseModel):
     message: str
 
 
-@app.post("/chat")
-async def chat(req: ChatRequest):
-    user_id = TEST_USER_ID  # потом будем брать из JWT
+async def get_current_user_id(authorization: str | None = Header(None)) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Not authenticated")
 
+    token = authorization.split("Bearer ")[1]
+
+    db = await get_supabase()
+    try:
+        res = await db.auth.get_user(token)
+
+        if not res.user or not res.user.id:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return res.user.id
+    except Exception as e:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+
+@app.post("/chat")
+async def chat(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
     tools = make_tools(user_id)
 
     gemini_tools = list(tools.values())
