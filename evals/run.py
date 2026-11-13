@@ -7,18 +7,23 @@ from app.agent.tools import make_tools
 from app.config import EVAL_USER_ID
 import asyncio
 from evals.cases import CASES
+from evals.judge import judge
 
 
 def make_recording_call_tool(tools: dict):
     calls = []
 
     async def call_tool(name: str, args: dict):
-        calls.append({"name": name, "args": args})
-
+        record = {"name": name, "args": args, "result": None}
+        calls.append(record)
         if name not in tools:
             raise KeyError(f"Инструмента {name} нет. Доступны: {', '.join(tools)}")
 
-        return await tools[name](**args)
+        result = await tools[name](**args)
+
+        record["result"] = result
+
+        return result
 
     return call_tool, calls
 
@@ -114,6 +119,9 @@ async def main():
                 print(f"[{case['id']} #{i + 1}] ERROR: {result['error'][:150]}")
             else:
                 problems = check_case(case, result)
+
+                problems += await judge(case, result)
+
                 if problems:
                     print(f"[{case['id']} #{i + 1}] FAIL")
                     for p in problems:
