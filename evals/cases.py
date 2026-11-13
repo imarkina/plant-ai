@@ -1,0 +1,57 @@
+UUID_RE = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+CASES = [
+    {
+        "id": "hoya_general_care",
+        "question": "Как ухаживать за хойей?",
+        "required_tools": ["get_care_guide"],
+        "allowed_tools": ["list_plants"],
+        # всё, чего нет в required и allowed, запрещено автоматически
+        "tool_counts": {"get_care_guide": 1},  # ровно столько вызовов
+        "required_args": [
+            {"name": "get_care_guide", "args": {"species": "Хойя карноза"}},
+        ],
+        "must_contain": ["rhs.org.uk"],
+        "must_not_match": [UUID_RE],  # регулярки
+    },
+    {
+        "id": "my_calathea_dry_tips",
+        "question": "Почему у моей калатеи сохнут кончики?",
+        "required_tools": ["list_plants", "match_care_knowledge", "get_diagnosis_history", "get_watering_history"],
+        "allowed_tools": ["search_similar_cases"],
+        # всё, чего нет в required и allowed, запрещено автоматически
+        "required_args": [
+            {"name": "get_diagnosis_history", "args": {"plant_id": "0d78b838-df45-5f67-a9e3-14bf93ec0748"}},
+            {"name": "match_care_knowledge", "args": {"species": "Калатея"}},
+            {"name": "get_watering_history", "args": {"plant_id": "0d78b838-df45-5f67-a9e3-14bf93ec0748"}},
+        ],
+        "must_contain": ["rhs.org.uk"],
+        "must_not_match": [UUID_RE],  # регулярки
+    },
+    {
+        "id": "list_plants_care",
+        "question": "Как ухаживать за всеми моими растениями?",
+        "required_tools": ["list_plants", "get_care_guide"],
+        "allowed_tools": [],
+        # всё, чего нет в required и allowed, запрещено автоматически
+        "tool_counts": {"get_care_guide": 2},  # ровно столько вызовов
+        "required_args": [
+            {"name": "get_care_guide", "args": {"species": "Хойя карноза"}},
+            {"name": "get_care_guide", "args": {"species": "Калатея"}},
+        ],
+        "must_contain": ["rhs.org.uk"],
+        "must_not_match": [UUID_RE],  # регулярки
+    },
+    {
+        "id": "general_case_calathea_dry_tips",
+        "question": "Почему у калатей сохнут кончики листьев?",
+        "required_tools": ["match_care_knowledge"],
+        # всё, чего нет в required и allowed, запрещено автоматически
+        "required_args": [
+            {"name": "match_care_knowledge", "args": {"species": "Калатея"}},
+        ],
+        "must_contain": ["rhs.org.uk"],
+        "must_not_match": [UUID_RE],  # регулярки
+    },
+]
+

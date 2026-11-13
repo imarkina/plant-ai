@@ -12,6 +12,7 @@ GEMINI_MODEL = os.environ.get("GEMINI_MODEL")
 SUPABASE_URL = os.environ.get("SUPABASE_URL")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY")
 TEST_USER_ID = os.environ.get("TEST_USER_ID")
+EVAL_USER_ID = os.environ.get("EVAL_USER_ID")
 APP_URL = os.environ.get("APP_URL")
 GEMINI_PROXY_SECRET = os.environ.get("GEMINI_PROXY_SECRET")
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",")]
