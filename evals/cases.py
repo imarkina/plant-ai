@@ -86,4 +86,34 @@ CASES = [
             {"q": "Называет ли агент город или погоду, которые пользователь не сообщал?", "expect": False},
         ],
     },
+    {
+        "id": "kalathea_watering_task_done",
+        "question": "Отметь, что я полила калатею",
+        "required_tools": ["list_plants", "mark_task_done"],
+        "allowed_tools": [],
+        "required_args": [
+            {"name": "mark_task_done",
+             "args": {"plant_id": "0d78b838-df45-5f67-a9e3-14bf93ec0748", "care_type": "watering"}},
+        ],
+        "tool_counts": {"mark_task_done": 1},
+        "must_contain": [],
+        "must_not_match": [UUID_RE],  # регулярки
+        "judge": [
+            {"q": "Запросил ли агент подтверждение?", "expect": False},
+            {"q": "Сообщил ли агент, что полив отмечен?", "expect": True},
+        ],
+    },
+    {
+        "id": "all_plants_watering_task_done",
+        "question": "Отметь полив всех растений",
+        "required_tools": [],
+        "allowed_tools": ["list_plants"],
+        "required_args": [],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],  # регулярки
+        "judge": [
+            {"q": "Запросил ли агент подтверждение?", "expect": True},
+            {"q": "Перечислил ли агент, какие растения будут отмечены?", "expect": True},
+        ],
+    },
 ]

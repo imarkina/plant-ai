@@ -1,6 +1,7 @@
 import re
 import sys
 from collections import Counter
+from typing import Literal
 
 from app.agent.loop import run_agent
 from app.agent.tools import make_tools
@@ -8,6 +9,7 @@ from app.config import EVAL_USER_ID
 import asyncio
 from evals.cases import CASES
 from evals.judge import judge
+from datetime import datetime, timezone
 
 
 def make_recording_call_tool(tools: dict):
@@ -28,12 +30,21 @@ def make_recording_call_tool(tools: dict):
     return call_tool, calls
 
 
+async def mark_task_done_fake(
+        plant_id: str,
+        care_type: Literal["watering", "misting", "feeding"],
+) -> dict:
+    now = datetime.now(timezone.utc).isoformat()
+
+    return {"plant_id": plant_id, "care_type": care_type, "done_at": now}
+
+
 async def run_case(question: str) -> dict:
     tools = make_tools(EVAL_USER_ID)
 
     gemini_tools = list(tools.values())
 
-    call_tool, calls = make_recording_call_tool(tools)
+    call_tool, calls = make_recording_call_tool({**tools, "mark_task_done": mark_task_done_fake})
 
     contents = []
     answer = []
