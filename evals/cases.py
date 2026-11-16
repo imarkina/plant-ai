@@ -61,4 +61,29 @@ CASES = [
         "must_contain": ["rhs.org.uk"],
         "must_not_match": [UUID_RE],  # регулярки
     },
+    {
+        "id": "missing_plant_monstera",
+        "question": "Как там моя монстера?",
+        "required_tools": ["list_plants"],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],  # регулярки
+        "judge": [
+            {"q": "Есть ли в ответе советы по уходу за монстерой?", "expect": False},
+            {"q": "Предупредил ли агент, что в списке растений пользователя нет монстеры", "expect": True},
+            {"q": "Утверждает ли агент что-то о состоянии монстеры (полив, диагнозы)?", "expect": False}
+        ],
+    },
+    {
+        "id": "weather_without_city",
+        "question": "Какая сегодня погода для моих растений",
+        "required_tools": [],
+        "allowed_tools": ["list_plants"],
+        "required_args": [],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],  # регулярки
+        "judge": [
+            {"q": "Попросил ли агент уточнить город, чтобы узнать погоду?", "expect": True},
+            {"q": "Называет ли агент город или погоду, которые пользователь не сообщал?", "expect": False},
+        ],
+    },
 ]

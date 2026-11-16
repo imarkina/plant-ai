@@ -29,6 +29,7 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
                             "не жди уточнений: сразу вызови get_care_guide для каждого известного вида и ответь по ним, "
                             "а в конце попроси уточнить вид остальных растений. "
                             "Не давай советов по растениям с неизвестным видом. "
+                            "Не показывай пользователю технические id растений и задач."
                             ),
     )
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))
