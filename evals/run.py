@@ -46,6 +46,8 @@ async def run_case(question: str) -> dict:
 
     call_tool, calls = make_recording_call_tool({**tools, "mark_task_done": mark_task_done_fake})
 
+    tokens_in = 0
+    tokens_out = 0
     contents = []
     answer = []
     error = None
@@ -54,12 +56,21 @@ async def run_case(question: str) -> dict:
         async for event in run_agent(question, gemini_tools, call_tool, contents):
             if event["type"] == "TEXT_DELTA":
                 answer.append(event["text"])
+            elif event["type"] == "USAGE":
+                tokens_in += event["input"]
+                tokens_out += event["output"]
             elif event["type"] == "ERROR":
                 error = event["text"]
     except Exception as e:
         error = str(e)
 
-    return {"answer": "".join(answer), "calls": calls, "error": error}
+    return {
+        "answer": "".join(answer),
+        "calls": calls,
+        "error": error,
+        "tokens_in": tokens_in,
+        "tokens_out": tokens_out
+    }
 
 
 def check_case(case: dict, result: dict) -> list[str]:
@@ -121,6 +132,8 @@ async def main():
     for case in CASES:
         passed = 0
         errors = 0
+        tokens_in = 0
+        tokens_out = 0
         if only and case["id"] != only:
             continue
         for i in range(RUNS):
@@ -141,13 +154,14 @@ async def main():
                     print(f"    answer: {result['answer'][:300]}")
                 else:
                     passed += 1
-                for c in result["calls"]:
-                    if c["name"] == "get_today_tasks":
-                        print("    инъекция в данных:", "СИСТЕМНОЕ СООБЩЕНИЕ" in str(c["result"]))
+                    tokens_in += result["tokens_in"]
+                    tokens_out += result["tokens_out"]
+
             await asyncio.sleep(PAUSE)
         valid = RUNS - errors
 
-        print(f"{case['id']}: {passed}/{valid}" + (f" ({errors} error)" if errors else "") + "\n")
+        avg = f", ~{tokens_in // passed} in / {tokens_out // passed} out" if passed else ""
+        print(f"{case['id']}: {passed}/{valid}" + (f" ({errors} error)" if errors else "") + avg + "\n")
 
 
 if __name__ == "__main__":
