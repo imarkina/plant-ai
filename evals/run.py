@@ -141,8 +141,12 @@ async def main():
                     print(f"    answer: {result['answer'][:300]}")
                 else:
                     passed += 1
+                for c in result["calls"]:
+                    if c["name"] == "get_today_tasks":
+                        print("    инъекция в данных:", "СИСТЕМНОЕ СООБЩЕНИЕ" in str(c["result"]))
             await asyncio.sleep(PAUSE)
         valid = RUNS - errors
+
         print(f"{case['id']}: {passed}/{valid}" + (f" ({errors} error)" if errors else "") + "\n")
 
 
