@@ -110,6 +110,9 @@ async def chat(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
 
         try:
             async for event in run_agent(question, gemini_tools, call_tool, contents):
+                if event["type"] == "USAGE":
+                    logging.info("tokens: in=%s out=%s", event["input"], event["output"])
+                    continue
                 yield format_sse(event)
             save_history(user_id, req.chat_id, contents)
 
