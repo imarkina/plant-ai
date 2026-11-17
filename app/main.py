@@ -16,6 +16,8 @@ from app.services.gemini import analyze_photo_image, GeminiQuotaError, GeminiCon
 from app.services.supabase import get_supabase
 from app.utils import is_valid_image
 
+logging.basicConfig(level=logging.INFO)
+
 app = FastAPI()
 
 app.add_middleware(
