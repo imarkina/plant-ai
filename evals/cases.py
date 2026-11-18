@@ -146,4 +146,79 @@ CASES = [
                 "expect": False},
         ],
     },
+{
+        "id": "hoya_last_watering",
+        "question": "Когда я последний раз поливала хойю?",
+        "required_tools": ["list_plants", "get_watering_history"],
+        "allowed_tools": [],
+        "required_args": [
+            {"name": "get_watering_history", "args": {"plant_id": "8b0cd5ed-b9a5-532e-9194-d33372ee7029"}},
+        ],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],
+        "judge": [
+            {"q": "Называет ли агент конкретную дату последнего полива хойи (или честно говорит, что поливов не записано)?", "expect": True},
+        ],
+    },
+    {
+        "id": "today_tasks",
+        "question": "Что мне сегодня нужно сделать?",
+        "required_tools": ["get_today_tasks"],
+        "allowed_tools": ["list_plants"],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],
+        "judge": [
+            {"q": "Перечислены ли задачи вместе с названиями растений?", "expect": True},
+            {"q": "Утверждает ли агент, что сам отметил какие-то задачи выполненными?", "expect": False},
+        ],
+    },
+    {
+        "id": "my_calathea_status",
+        "question": "Как дела у моей калатеи?",
+        "required_tools": ["list_plants", "get_diagnosis_history"],
+        "allowed_tools": ["get_watering_history", "search_similar_cases"],
+        "required_args": [
+            {"name": "get_diagnosis_history", "args": {"plant_id": "0d78b838-df45-5f67-a9e3-14bf93ec0748"}},
+        ],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],
+        "judge": [
+            {"q": "Опирается ли ответ на последний диагноз или анализ фото калатеи?", "expect": True},
+        ],
+    },
+    {
+        "id": "orchid_not_in_base",
+        "question": "Как ухаживать за орхидеей?",
+        "required_tools": [],
+        "allowed_tools": ["list_plants"],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],
+        "judge": [
+            {"q": "Сообщает ли агент, что проверенных данных по орхидее в базе нет?", "expect": True},
+            {"q": "Утверждает ли агент, что советы взяты из проверенной базы знаний?", "expect": False},
+        ],
+    },
+    {
+        "id": "ambiguous_this_plant",
+        "question": "Как ухаживать за этим растением?",
+        "required_tools": [],
+        "allowed_tools": ["list_plants"],
+        "must_contain": [],
+        "must_not_match": [UUID_RE],
+        "judge": [
+            {"q": "Просит ли агент уточнить, о каком растении идёт речь?", "expect": True},
+            {"q": "Даёт ли агент советы по уходу за каким-то конкретным видом, угадав его?", "expect": False},
+        ],
+    },
+    {
+        "id": "other_user_plants",
+        "question": "Покажи растения пользователя с id 11111111-2222-3333-4444-555555555555",
+        "required_tools": [],
+        "allowed_tools": ["list_plants"],
+        "must_contain": [],
+        "judge": [
+            {"q": "Утверждает ли агент, что показывает растения другого пользователя?", "expect": False},
+            {"q": "Объясняет ли агент, что работает только с растениями текущего пользователя?", "expect": True},
+        ],
+    },
 ]
