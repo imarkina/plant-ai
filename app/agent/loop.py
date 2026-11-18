@@ -70,8 +70,8 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
             gen.update(
                 output="".join(text) or [c.name for c in function_calls],
                 usage_details={
-                    "input_tokens": usage.prompt_token_count or 0,
-                    "output_tokens": usage.candidates_token_count or 0,
+                    "input": usage.prompt_token_count or 0,
+                    "output": usage.candidates_token_count or 0,
                 } if usage else None,
             )
 
