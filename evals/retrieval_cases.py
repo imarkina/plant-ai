@@ -41,4 +41,22 @@ RETRIEVAL_CASES = [
         "species": "Пилея пеперомиевидная",
         "expected_topics": ["watering"],
     },
+    {
+        "id": "calathea_thrips",
+        "question": "Как избавиться от трипсов на калатее?",
+        "species": "Калатея",
+        "expected_topics": ["diseases"],
+    },
+    {
+        "id": "calathea_scale_insects",
+        "question": "На листьях калатеи коричневые бляшки, это щитовка?",
+        "species": "Калатея",
+        "expected_topics": ["diseases"],
+    },
+    {
+        "id": "calathea_spider_mite",
+        "question": "Тонкая паутинка под листьями калатеи — что это?",
+        "species": "Калатея",
+        "expected_topics": ["diseases"],
+    },
 ]
