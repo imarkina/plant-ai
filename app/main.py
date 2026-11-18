@@ -4,6 +4,7 @@ import logging
 
 from fastapi import FastAPI, UploadFile, HTTPException, Depends, Header
 from fastapi.middleware.cors import CORSMiddleware
+from langfuse import get_client, propagate_attributes
 from pydantic import BaseModel
 from starlette.responses import StreamingResponse
 
@@ -18,6 +19,7 @@ from app.utils import is_valid_image
 
 logging.basicConfig(level=logging.INFO)
 
+langfuse = get_client()
 app = FastAPI()
 
 app.add_middleware(
@@ -109,22 +111,25 @@ async def chat(req: ChatRequest, user_id: str = Depends(get_current_user_id)):
     async def event_stream():
         contents = load_history(user_id, req.chat_id)
         contents_len = len(contents)
+        with langfuse.start_as_current_observation(as_type="span", name="chat", input=req.message) as root:
+            with propagate_attributes(user_id=user_id, session_id=req.chat_id):
+                try:
+                    async for event in run_agent(question, gemini_tools, call_tool, contents):
+                        if event["type"] == "USAGE":
+                            logging.info("tokens: in=%s out=%s thoughts=%s", event["input"], event["output"],
+                                         event["thoughts"])
+                            continue
+                        yield format_sse(event)
+                    save_history(user_id, req.chat_id, contents)
 
-        try:
-            async for event in run_agent(question, gemini_tools, call_tool, contents):
-                if event["type"] == "USAGE":
-                    logging.info("tokens: in=%s out=%s", event["input"], event["output"])
-                    continue
-                yield format_sse(event)
-            save_history(user_id, req.chat_id, contents)
-
-        except asyncio.CancelledError:
-            save_history(user_id, req.chat_id, contents[:contents_len])
-            raise
-        except Exception:
-            save_history(user_id, req.chat_id, contents[:contents_len])
-            logging.exception("chat failed")
-            yield format_sse({"type": "ERROR", "text": "Не получилось ответить, попробуйте ещё раз"})
+                except asyncio.CancelledError:
+                    save_history(user_id, req.chat_id, contents[:contents_len])
+                    raise
+                except Exception:
+                    save_history(user_id, req.chat_id, contents[:contents_len])
+                    logging.exception("chat failed")
+                    root.update(level="ERROR", status_message="chat failed")
+                    yield format_sse({"type": "ERROR", "text": "Не получилось ответить, попробуйте ещё раз"})
 
     return StreamingResponse(
         event_stream(),

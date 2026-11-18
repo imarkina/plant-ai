@@ -1,9 +1,13 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Callable
 from zoneinfo import ZoneInfo
 
 from app.config import GEMINI_MODEL, client, MAX_AGENT_LOOP_STEPS
 from google.genai import types
+
+from langfuse import get_client
+
+langfuse = get_client()
 
 
 async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
@@ -20,7 +24,7 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
                             "Если инструмент вернул ошибку или ничего не нашёл — прямо скажи, "
                             "что не удалось проверить по базе знаний. "
                             "Общий совет давай только с пометкой, что он не из проверенной базы. "
-                            "Если брал советы из базы знаний, всегда давай ссылку на источник "
+                            "Если брал советы из базы знаний, всегда давай ссылку на источник. "
                             "Если пользователь спрашивает о проблеме или симптомах СВОЕГО растения, "
                             "найди его через list_plants, затем вызови get_diagnosis_history и get_watering_history "
                             "и опирайся на найденное в ответе (например, на недавние диагнозы или нерегулярный полив) "
@@ -40,24 +44,36 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
     contents.append(types.Content(role="user", parts=[types.Part.from_text(text=question)]))
 
     for step in range(MAX_AGENT_LOOP_STEPS):
-        stream = await client.aio.models.generate_content_stream(
-            model=GEMINI_MODEL, contents=contents, config=config,
-        )
+        all_parts, function_calls, usage, text, is_first = [], [], None, [], True
 
-        all_parts = []
-        function_calls = []
+        with langfuse.start_as_current_observation(
+                as_type="generation", name=f"gemini step {step}", model=GEMINI_MODEL
+        ) as gen:
+            stream = await client.aio.models.generate_content_stream(
+                model=GEMINI_MODEL, contents=contents, config=config,
+            )
+            async for chunk in stream:
+                if is_first:
+                    is_first = False
+                    gen.update(completion_start_time=datetime.now(timezone.utc))
 
-        usage = None
+                if chunk.text:
+                    text.append(chunk.text)
+                    yield {"type": "TEXT_DELTA", "text": chunk.text}
+                if chunk.function_calls:
+                    function_calls.extend(chunk.function_calls)
+                if chunk.candidates and chunk.candidates[0].content:
+                    all_parts.extend(chunk.candidates[0].content.parts)
+                if chunk.usage_metadata:
+                    usage = chunk.usage_metadata
 
-        async for chunk in stream:
-            if chunk.text:
-                yield {"type": "TEXT_DELTA", "text": chunk.text}
-            if chunk.function_calls:
-                function_calls.extend(chunk.function_calls)
-            if chunk.candidates and chunk.candidates[0].content:
-                all_parts.extend(chunk.candidates[0].content.parts)
-            if chunk.usage_metadata:
-                usage = chunk.usage_metadata
+            gen.update(
+                output="".join(text) or [c.name for c in function_calls],
+                usage_details={
+                    "input_tokens": usage.prompt_token_count or 0,
+                    "output_tokens": usage.candidates_token_count or 0,
+                } if usage else None,
+            )
 
         contents.append(types.Content(role="model", parts=all_parts))
 
@@ -66,6 +82,7 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
                 "type": "USAGE",
                 "input": usage.prompt_token_count or 0,
                 "output": usage.candidates_token_count or 0,
+                "thoughts": usage.thoughts_token_count or 0,
             }
 
         if not function_calls:
@@ -75,19 +92,20 @@ async def run_agent(question: str, gemini_tools: list, call_tool: Callable,
         parts = []
 
         for call in function_calls:
-            yield {"type": "TOOL_START", "tool": call.name}
-            try:
-                result = await call_tool(call.name, call.args)
-                yield {"type": "TOOL_END", "tool": call.name, "ok": True}
-                parts.append(types.Part.from_function_response(
-                    name=call.name, response={"result": result},
-                ))
-            except Exception as e:
-                yield {"type": "TOOL_END", "tool": call.name, "ok": False}
-                parts.append(types.Part.from_function_response(
-                    name=call.name, response={"error": str(e)},
-                ))
-                print(e)
+            with langfuse.start_as_current_observation(as_type="tool", name=call.name, input=call.args) as span:
+                yield {"type": "TOOL_START", "tool": call.name}
+                try:
+                    result = await call_tool(call.name, call.args)
+                    yield {"type": "TOOL_END", "tool": call.name, "ok": True}
+                    parts.append(types.Part.from_function_response(
+                        name=call.name, response={"result": result},
+                    ))
+                except Exception as e:
+                    yield {"type": "TOOL_END", "tool": call.name, "ok": False}
+                    parts.append(types.Part.from_function_response(
+                        name=call.name, response={"error": str(e)},
+                    ))
+                    print(e)
 
         contents.append(types.Content(role="user", parts=parts))
 
