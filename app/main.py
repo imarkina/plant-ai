@@ -30,8 +30,27 @@ app.add_middleware(
 )
 
 
+async def get_current_user_id(authorization: str | None = Header(None)) -> str:
+    if not authorization or not authorization.startswith("Bearer "):
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+    token = authorization.split("Bearer ")[1]
+
+    db = await get_supabase()
+    try:
+        res = await db.auth.get_user(token)
+
+        if not res.user or not res.user.id:
+            raise HTTPException(status_code=401, detail="Not authenticated")
+        return res.user.id
+    except Exception as e:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+
+
+# Фронт этим эндпоинтом не пользуется (анализ идёт через /api/analyze в plant-app),
+# но пока он есть, он тратит квоту Gemini — поэтому только для вошедших.
 @app.post("/analyze")
-async def create_upload_file(file: UploadFile):
+async def create_upload_file(file: UploadFile, user_id: str = Depends(get_current_user_id)):
     if (file.content_type or "").lower() not in SUPPORTED_CONTENT_TYPES:
         raise HTTPException(status_code=415, detail="File type not supported")
     if file.size > MAX_FILE_SIZE:
@@ -76,23 +95,6 @@ def format_sse(event: dict) -> str:
 class ChatRequest(BaseModel):
     chat_id: str
     message: str
-
-
-async def get_current_user_id(authorization: str | None = Header(None)) -> str:
-    if not authorization or not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Not authenticated")
-
-    token = authorization.split("Bearer ")[1]
-
-    db = await get_supabase()
-    try:
-        res = await db.auth.get_user(token)
-
-        if not res.user or not res.user.id:
-            raise HTTPException(status_code=401, detail="Not authenticated")
-        return res.user.id
-    except Exception as e:
-        raise HTTPException(status_code=401, detail="Not authenticated")
 
 
 @app.post("/chat")
