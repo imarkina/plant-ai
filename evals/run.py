@@ -36,7 +36,7 @@ async def mark_task_done_fake(
 ) -> dict:
     now = datetime.now(timezone.utc).isoformat()
 
-    return {"plant_id": plant_id, "care_type": care_type, "done_at": now}
+    return {"care_type": care_type, "done_at": now}
 
 
 async def run_case(question: str) -> dict:

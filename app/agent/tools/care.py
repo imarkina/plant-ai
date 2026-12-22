@@ -11,7 +11,7 @@ def make_care_tools(user_id: str) -> dict:
         db = await get_supabase()
         res = await (
             db.table("care_tasks")
-            .select("id, type, interval_days, last_done_at, plant_id, plants(name, is_archived)")
+            .select("type, interval_days, last_done_at, plant_id, plants(name, is_archived)")
             .eq("user_id", user_id)
             .execute()
         )
@@ -32,7 +32,6 @@ def make_care_tools(user_id: str) -> dict:
                 overdue_days = (now - due_at).days
 
             tasks.append({
-                "task_id": row["id"],
                 "plant_id": row["plant_id"],
                 "plant_name": plant.get("name"),
                 "type": row["type"],
@@ -72,7 +71,7 @@ def make_care_tools(user_id: str) -> dict:
         if not res.data:
             raise ValueError("У этого растения нет задачи такого типа")
 
-        return {"plant_id": plant_id, "care_type": care_type, "done_at": now}
+        return {"care_type": care_type, "done_at": now}
 
     async def get_watering_history(plant_id: str) -> list[str]:
         """Возвращает даты последних поливов растения по его id"""
